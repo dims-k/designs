@@ -46,12 +46,16 @@ $$('[data-list]').forEach(function(root){
 });
 /* vergelijken */
 var sel=[];try{sel=JSON.parse(get('kp-cmp')||'[]').filter(function(s){return K.casinos.some(function(c){return c.s===s})})}catch(e){sel=[]}
-function tray(){var t=$('.tray');if(!t)return;$$('[data-cmp]').forEach(function(i){i.checked=sel.indexOf(i.value)>-1});var on=sel.length>0;t.hidden=!on;d.body.classList.toggle('has-tray',on);$('[data-tt]',t).textContent=sel.map(function(s){return K.casinos.filter(function(c){return c.s===s})[0].n}).join(', ')+(sel.length<2?'. Kies er nog één.':'');$('[data-cgo]',t).disabled=sel.length<2;set('kp-cmp',JSON.stringify(sel))}
+function tray(){var t=$('.tray');if(!t)return;$$('[data-cmp]').forEach(function(i){i.checked=sel.indexOf(i.value)>-1});var on=sel.length>0;t.hidden=!on;d.body.classList.toggle('has-tray',on);$('[data-tt]',t).textContent=sel.map(function(s){return K.casinos.filter(function(c){return c.s===s})[0].n}).join(', ')+(sel.length<2?'. Kies er nog één.':'');$('[data-cgo]',t).disabled=sel.length<2;set('kp-cmp',JSON.stringify(sel));size()}
 d.addEventListener('change',function(e){var i=e.target;if(!i.matches||!i.matches('[data-cmp]'))return;if(i.checked){if(sel.length>2){i.checked=false;$('[data-tt]').textContent='Je kunt maximaal 3 casino’s vergelijken.';return}sel.push(i.value)}else sel=sel.filter(function(s){return s!==i.value});tray()});
+/* hoogte van de vergelijkbalk, zodat de lay-outknop er altijd boven staat */
+function size(){var t=$('.tray');if(t)d.documentElement.style.setProperty('--tray',t.offsetHeight+'px')}
+if(window.ResizeObserver&&$('.tray'))new ResizeObserver(size).observe($('.tray'));
+function hint(){var t=$('#cmpt'),h=$('#cmph');if(t&&h)h.hidden=t.scrollWidth<=t.clientWidth+1}window.addEventListener('resize',function(){size();hint()});
 var clr=$('[data-clr]');if(clr)clr.addEventListener('click',function(){sel=[];tray()});
 var go=$('[data-cgo]');if(go)go.addEventListener('click',function(){var cs=sel.map(function(s){return K.casinos.filter(function(c){return c.s===s})[0]}),rows=[['Kanspeil-score','score'],['Uitbetaling (score)','uit'],['Verwerking opname','proc'],['Minimale storting','min'],['Gemiddelde RTP','rtp'],['Gokkasten','slots'],['Livetafels','live'],['Betaalmethoden','pay'],['App','app'],['Welkomstaanbod','bonus']];
  var h='<table><thead><tr><th scope="col">Kenmerk</th>'+cs.map(function(c){return '<th scope="col">'+c.n+'</th>'}).join('')+'</tr></thead><tbody>'+rows.filter(function(r){return r[1]!=='bonus'||get('kp-ads')!=='uit'}).map(function(r){return '<tr><th scope="row">'+r[0]+'</th>'+cs.map(function(c){return '<td>'+(c[r[1]]||'Onbekend')+'</td>'}).join('')+'</tr>'}).join('')+'<tr><th scope="row">Review</th>'+cs.map(function(c){return '<td><a href="'+base+'reviews/'+c.s+'/">Lees review</a></td>'}).join('')+'</tr></tbody></table>';
- $('#cmpt').innerHTML=h;open($('#cmpd'))});tray();
+ $('#cmpt').innerHTML=h;open($('#cmpd'));$('#cmpt').scrollLeft=0;hint()});tray();
 /* rekenhulpen */
 function calc(id,fn){var f=$('#'+id);if(!f)return;var o=$('#'+id+'-r');function run(){var v={};$$('input,select',f).forEach(function(i){v[i.name]=+i.value;var l=$('[data-o="'+i.name+'"]',f);if(l)l.textContent=(l.getAttribute('data-pre')||'')+nf(+i.value,i.step&&i.step.indexOf('.')>-1?2:0)+(l.getAttribute('data-suf')||'')});o.innerHTML=fn(v)}f.addEventListener('input',run);f.addEventListener('submit',function(e){e.preventDefault()});run()}
 calc('c-rtp',function(v){var t=v.inzet*v.spins,l=t*(1-v.rtp/100);return '<p>Gemiddeld verwacht verlies</p><strong>'+eur(Math.round(l*100)/100)+'</strong><p>Bij '+eur(t)+' totale inzet en '+nf(v.rtp,1)+'% RTP. Eén speelsessie kan sterk afwijken.</p>'});
